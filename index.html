@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Running Mouse - Dodge the Obstacles!</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/fontsource-press-start-2p@5.0.0/index.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .game-title {
+            text-align: center;
+            color: #764ba2;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        #gameCanvas {
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            display: block;
+            margin: 0 auto;
+            background: #333;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            font-family: 'Press Start 2P', cursive;
+            padding: 15px 30px;
+            font-size: 0.9em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-restart {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-restart:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        .score-display {
+            text-align: center;
+            color: #764ba2;
+            margin-top: 20px;
+            font-size: 1.2em;
+        }
+
+        .instructions {
+            text-align: center;
+            color: #666;
+            margin-top: 15px;
+            font-size: 0.7em;
+            line-height: 1.8;
+        }
+
+        .designer-credit {
+            text-align: center;
+            margin-top: 25px;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            color: white;
+            font-size: 0.8em;
+            letter-spacing: 1px;
+        }
+
+        .designer-credit span {
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .game-over-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .game-over-content {
+            background: white;
+            padding: 50px;
+            border-radius: 20px;
+            text-align: center;
+            animation: popIn 0.5s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .game-over-title {
+            color: #f5576c;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+
+        .final-score {
+            color: #764ba2;
+            font-size: 1.5em;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 15px;
+            }
+
+            .game-title {
+                font-size: 1em;
+            }
+
+            .btn {
+                padding: 12px 20px;
+                font-size: 0.7em;
+            }
+
+            .instructions {
+                font-size: 0.6em;
+            }
+
+            .designer-credit {
+                font-size: 0.6em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="game-title">🐭 Running Mouse Adventure 🐭</h1>
+        <div id="canvas-container"></div>
+        <div class="controls">
+            <button class="btn btn-start" id="startBtn">Start Game</button>
+            <button class="btn btn-restart" id="restartBtn">Restart</button>
+        </div>
+        <div class="score-display">
+            <span>Score: </span><span id="scoreValue">0</span>
+        </div>
+        <div class="instructions">
+            Use ← → Arrow Keys or A/D to move<br>
+            Dodge the obstacles and survive as long as possible!
+        </div>
+        <div class="designer-credit">
+            Designed by <span>Benson Maina</span>
+        </div>
+    </div>
+
+    <div class="game-over-overlay" id="gameOverOverlay">
+        <div class="game-over-content">
+            <h2 class="game-over-title">Game Over!</h2>
+            <p class="final-score">Final Score: <span id="finalScore">0</span></p>
+            <button class="btn btn-start" id="playAgainBtn">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        let canvas;
+        let mouseObj;
+        let obstacles = [];
+        let score = 0;
+        let gameRunning = false;
+        let gameSpeed = 5;
+        let mouseImage;
+        let lanePositions = [150, 250, 350];
+        let currentLane = 1;
+        let targetLane = 1;
+        let frameCounter = 0;
+
+        const mouseImgUrl = 'https://image.qwenlm.ai/public_source/91e74c91-6c84-4d86-9194-3113025db4a8/1c1ca57c8-ac4c-441d-9808-5b87ba5b1da5.png';
+
+        function preload() {
+            mouseImage = loadImage(mouseImgUrl);
+        }
+
+        function setup() {
+            canvas = createCanvas(800, 500);
+            canvas.parent('canvas-container');
+            
+            mouseObj = {
+                x: 100,
+                y: lanePositions[1],
+                width: 70,
+                height: 70,
+                targetX: 100,
+                targetY: lanePositions[1]
+            };
+
+            noLoop();
+            drawStartScreen();
+        }
+
+        function drawStartScreen() {
+            background(80, 80, 80);
+            drawRoad();
+            
+            fill(255);
+            textSize(30);
+            textAlign(CENTER, CENTER);
+            text('Press START to Play!', width/2, height/2);
+            textSize(16);
+            text('Use Arrow Keys or A/D to Move', width/2, height/2 + 40);
+        }
+
+        function draw() {
+            drawRoad();
+            updateMouse();
+            drawMouse();
+            
+            if (gameRunning) {
+                frameCounter++;
+                spawnObstacles();
+                updateObstacles();
+                drawObstacles();
+                checkCollisions();
+                
+                if (frameCounter % 10 === 0) {
+                    score++;
+                    document.getElementById('scoreValue').textContent = score;
+                }
+                
+                if (score % 100 === 0 && score > 0) {
+                    gameSpeed = min(15, gameSpeed + 0.3);
+                }
+            }
+        }
+
+        function drawRoad() {
+            background(60, 60, 60);
+            
+            fill(100, 120, 100);
+            rect(0, 0, 30, height);
+            rect(width - 30, 0, 30, height);
+            
+            fill(80, 100, 80);
+            for (let i = 0; i < 3; i++) {
+                rect(30, 100 + i * 120 - 10, width - 60, 120);
+            }
+            
+            stroke(255, 255, 255);
+            strokeWeight(3);
+            noFill();
+            for (let i = 0; i < width; i += 60) {
+                let offset = (frameCount * gameSpeed) % 60;
+                line(i + offset - 60, 160, i + offset - 30, 160);
+                line(i + offset - 60, 280, i + offset - 30, 280);
+            }
+            noStroke();
+        }
+
+        function updateMouse() {
+            mouseObj.x = lerp(mouseObj.x, mouseObj.targetX, 0.2);
+            mouseObj.y = lerp(mouseObj.y, mouseObj.targetY, 0.2);
+        }
+
+        function drawMouse() {
+            push();
+            translate(mouseObj.x, mouseObj.y);
+            
+            if (mouseImage) {
+                imageMode(CENTER);
+                image(mouseImage, 0, 0, mouseObj.width, mouseObj.height);
+            } else {
+                fill(150, 100, 50);
+                ellipse(0, 0, mouseObj.width, mouseObj.height);
+                fill(255, 180, 180);
+                ellipse(-20, -15, 25, 25);
+                ellipse(20, -15, 25, 25);
+                fill(255, 255, 255);
+                ellipse(-20, -15, 10, 10);
+                ellipse(20, -15, 10, 10);
+                fill(0);
+                ellipse(-18, -15, 5, 5);
+                ellipse(22, -15, 5, 5);
+            }
+            pop();
+        }
+
+        function spawnObstacles() {
+            if (frameCounter % 90 === 0) {
+                let lane = floor(random(3));
+                let obstacleY = lanePositions[lane];
+                let obstacleType = floor(random(5));
+                
+                obstacles.push({
+                    x: width,
+                    y: obstacleY,
+                    width: 50,
+                    height: 50,
+                    type: obstacleType,
+                    lane: lane
+                });
+            }
+        }
+
+        function updateObstacles() {
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                obstacles[i].x -= gameSpeed;
+                
+                if (obstacles[i].x < -100) {
+                    obstacles.splice(i, 1);
+                    score += 5;
+                    document.getElementById('scoreValue').textContent = score;
+                }
+            }
+        }
+
+        function drawObstacles() {
+            for (let obs of obstacles) {
+                push();
+                translate(obs.x, obs.y);
+                
+                switch(obs.type) {
+                    case 0:
+                        fill(200, 100, 100);
+                        rect(-25, -25, 50, 50, 10);
+                        fill(255, 255, 255);
+                        textSize(30);
+                        textAlign(CENTER, CENTER);
+                        text('🪨', 0, 5);
+                        break;
+                    case 1:
+                        fill(255, 200, 0);
+                        triangle(0, -30, -25, 25, 25, 25);
+                        fill(0);
+                        textSize(30);
+                        textAlign(CENTER, CENTER);
+                        text('⚠️', 0, 5);
+                        break;
+                    case 2:
+                        fill(100, 100, 200);
+                        ellipse(0, 0, 50, 50);
+                        fill(255, 255, 255);
+                        textSize(30);
+                        textAlign(CENTER, CENTER);
+                        text('🛢️', 0, 5);
+                        break;
+                    case 3:
+                        fill(255, 150, 50);
+                        rect(-20, -25, 40, 50, 5);
+                        fill(255, 255, 255);
+                        rect(-20, -10, 40, 15);
+                        textSize(30);
+                        textAlign(CENTER, CENTER);
+                        text('🚧', 0, 5);
+                        break;
+                    case 4:
+                        fill(150, 150, 150);
+                        rect(-25, -20, 50, 40, 8);
+                        textSize(30);
+                        textAlign(CENTER, CENTER);
+                        text('📦', 0, 5);
+                        break;
+                }
+                pop();
+            }
+        }
+
+        function checkCollisions() {
+            for (let obs of obstacles) {
+                let dx = mouseObj.x - obs.x;
+                let dy = mouseObj.y - obs.y;
+                let distance = sqrt(dx * dx + dy * dy);
+                
+                if (distance < (mouseObj.width/2 + obs.width/2) * 0.8) {
+                    gameOver();
+                }
+            }
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            noLoop();
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOverOverlay').style.display = 'flex';
+        }
+
+        function startGame() {
+            gameRunning = true;
+            score = 0;
+            gameSpeed = 5;
+            frameCounter = 0;
+            obstacles = [];
+            currentLane = 1;
+            targetLane = 1;
+            mouseObj.targetX = 100;
+            mouseObj.targetY = lanePositions[1];
+            mouseObj.x = 100;
+            mouseObj.y = lanePositions[1];
+            document.getElementById('scoreValue').textContent = '0';
+            document.getElementById('gameOverOverlay').style.display = 'none';
+            loop();
+        }
+
+        function keyPressed() {
+            if (!gameRunning) return;
+            
+            if (keyCode === LEFT_ARROW || key === 'a' || key === 'A') {
+                targetLane = max(0, currentLane - 1);
+            }
+            if (keyCode === RIGHT_ARROW || key === 'd' || key === 'D') {
+                targetLane = min(2, currentLane + 1);
+            }
+            
+            if (targetLane !== currentLane) {
+                currentLane = targetLane;
+                mouseObj.targetX = 100;
+                mouseObj.targetY = lanePositions[currentLane];
+            }
+        }
+
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('restartBtn').addEventListener('click', startGame);
+        document.getElementById('playAgainBtn').addEventListener('click', startGame);
+
+        function windowResized() {
+            resizeCanvas(800, 500);
+            if (!gameRunning) {
+                drawStartScreen();
+            }
+        }
+    </script>
+</body>
+</html>
+
